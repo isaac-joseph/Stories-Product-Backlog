@@ -78,7 +78,17 @@
 
   <div id="createModal" class="modal hidden">
     <div class="modal-content story-modal">
-      <h3>Create User Story</h3>
+      <h3 id="modalTitle">Create User Story</h3>
+
+      <div class="modal-field hidden" id="storyIdField">
+        <label for="storyIdInput">Story ID</label>
+        <input
+          type="number"
+          id="storyIdInput"
+          min="1"
+          step="1"
+        />
+      </div>
 
       <div class="modal-field">
         <label>Priority (1-10)</label>

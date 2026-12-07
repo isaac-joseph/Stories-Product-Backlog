@@ -20,15 +20,18 @@ const db   = getFirestore(app);
 const storyList          = document.getElementById("storyList");
 const openCreateModalBtn = document.getElementById("openCreateModal");
 const createModal        = document.getElementById("createModal");
+const storyIdInput       = document.getElementById("storyIdInput");
 const closeModalBtn      = document.getElementById("closeModalBtn");
 const projectNameDisplay = document.getElementById("projectName");
 const saveStoryBtn       = document.getElementById("saveStoryBtn");
+const storyIdField       = document.getElementById("storyIdField");
 const priorityInput      = document.getElementById("priorityInput");
 const estimateInput      = document.getElementById("estimateInput");
 const assignmentInput    = document.getElementById("assignmentInput");
 const descriptionInput   = document.getElementById("descriptionInput");
 const spikeInput         = document.getElementById("spikeInput");
 const statusInput        = document.getElementById("statusInput");
+const modalTitle         = document.getElementById("modalTitle");
 const deleteModal        = document.getElementById("deleteModal");
 const confirmDeleteBtn   = document.getElementById("confirmDeleteBtn");
 const cancelDeleteBtn    = document.getElementById("cancelDeleteBtn");
@@ -269,7 +272,12 @@ cancelDeleteBtn.onclick = () => {
 
 // Create modal
 openCreateModalBtn.onclick = async () => {
+  modalTitle.textContent = "Create User Story";
+  saveStoryBtn.textContent = "Save Story";
+  storyIdInput.value = "";
+  storyIdInput.disabled = true;
   storyToEdit = null;
+  storyIdField.classList.add("hidden");
   priorityInput.value = "";
   estimateInput.value = "";
   descriptionInput.value = "";
@@ -283,6 +291,7 @@ openCreateModalBtn.onclick = async () => {
 closeModalBtn.onclick = () => createModal.classList.add("hidden");
 
 saveStoryBtn.onclick = async () => {
+  const numericId   = Number(storyIdInput.value);
   const priority    = Number(priorityInput.value || 0);
   const estimate    = Number(estimateInput.value || 0);
   const assigned    = assignmentInput.value.trim() || "Unassigned";
@@ -305,11 +314,46 @@ saveStoryBtn.onclick = async () => {
     return;
   }
 
+  // Only validate the ID when editing an existing story
+  if (storyToEdit) {
+    if (!Number.isInteger(numericId) || numericId < 1) {
+      showPopup("Invalid ID", "Story ID must be a positive whole number.");
+      return;
+    }
+
+    // Check whether another story already uses this ID
+    if (cachedStories.some(story =>
+      story.id !== storyToEdit && Number(story.numericId) === numericId
+    )) {
+      showPopup("Duplicate ID", "Another user story already uses this ID.");
+      return;
+    }
+  }
+
   // Edit mode
   if (storyToEdit) {
     await updateDoc(doc(db, "projects", projectId, "product-backlog", storyToEdit), {
-      priority, estimate, assigned, description, spike, status
+      numericId,
+      priority,
+      estimate,
+      assigned,
+      description,
+      spike,
+      status
     });
+
+    // Keep the automatic ID counter from falling behind
+    const projectRef = doc(db, "projects", projectId);
+    const projectSnap = await getDoc(projectRef);
+
+    const latestId = projectSnap.exists()
+      ? projectSnap.data().latestStoryId || 0
+      : 0;
+
+    if (numericId > latestId) {
+      await updateDoc(projectRef, { latestStoryId: numericId });
+    }
+
     storyToEdit = null;
     createModal.classList.add("hidden");
     await loadStories();
@@ -339,12 +383,18 @@ async function openEditModal(storyId) {
   storyToEdit = storyId;
 
   await loadAssignmentOptions();
+  storyIdField.classList.remove("hidden");
+  storyIdInput.value = s.numericId ?? "";
+  storyIdInput.disabled = false;
   priorityInput.value    = s.priority ?? "";
   estimateInput.value    = s.estimate ?? "";
   descriptionInput.value = s.description ?? "";
   spikeInput.value       = s.spike ?? "No";
   statusInput.value      = s.status ?? "Not Ready";
   assignmentInput.value  = s.assigned ?? "Unassigned";
+
+  modalTitle.textContent = "Edit User Story";
+  saveStoryBtn.textContent = "Save Changes";
 
   createModal.classList.remove("hidden");
 }
