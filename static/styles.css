@@ -1799,3 +1799,23 @@ html:not([data-theme="light"])
     background: #080808;
     color-scheme: dark;
 }
+/* Responsive backlog tables */
+@media screen and (max-width: 768px) {
+    .story-table {
+        min-width: 1000px;
+        table-layout: auto !important;
+    }
+
+    .story-table th,
+    .story-table td {
+        word-break: normal !important;
+        overflow-wrap: normal !important;
+    }
+
+    .story-table th:nth-child(2),
+    .story-table td:nth-child(2) {
+        min-width: 320px !important;
+        width: 40%;
+        white-space: normal;
+    }
+}
