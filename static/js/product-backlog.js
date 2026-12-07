@@ -7,7 +7,8 @@ import {
   collection,
   addDoc,
   updateDoc,
-  deleteDoc
+  deleteDoc,
+  onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { app } from "./firebase.js";
 import { showLoading, hideLoading } from "./loading.js";
@@ -50,8 +51,15 @@ let storyToDelete = null;
 let cachedStories = [];
 let currentSort   = "id";
 let currentDir    = "asc";
+let unsubscribeStories = null;
 
 onAuthStateChanged(auth, async (user) => {
+
+    if (unsubscribeStories) {
+        unsubscribeStories();
+        unsubscribeStories = null;
+}
+
   if (!user) { window.location.href = "/login"; return; }
 
   projectId = new URLSearchParams(window.location.search).get("project");
@@ -69,7 +77,7 @@ onAuthStateChanged(auth, async (user) => {
 
   projectNameDisplay.textContent = project.projectName || "Team Workspace";
 
-  await loadStories();
+  startRealtimeStories();
 });
 
 // Populate assignment dropdown from project owner + sharedWithNames
@@ -90,6 +98,34 @@ async function loadAssignmentOptions() {
 
   assignmentInput.innerHTML += `<option value="Unassigned">Unassigned</option>`;
 }
+
+
+function startRealtimeStories() {
+    if (unsubscribeStories) {
+        unsubscribeStories();
+    }
+
+    showLoading();
+
+    unsubscribeStories = onSnapshot(
+        collection(db, "projects", projectId, "product-backlog"),
+        (snapshot) => {
+            cachedStories = snapshot.docs
+                .filter(d => d.id !== "_placeholder")
+                .map(d => ({ id: d.id, ...d.data() }));
+
+            renderStories();
+            hideLoading();
+        },
+        (error) => {
+            console.error("Backlog sync failed:", error);
+            hideLoading();
+            showPopup("Error", "Unable to synchronize backlog.");
+        }
+    );
+}
+
+
 
 async function loadStories() {
   showLoading();
@@ -250,7 +286,7 @@ async function moveToSprintBacklog(storyId) {
 
   await addDoc(collection(db, "projects", projectId, "sprint-backlog"), story);
   await deleteDoc(ref);
-  await loadStories();
+
 }
 
 // Delete modal
@@ -264,7 +300,7 @@ confirmDeleteBtn.onclick = async () => {
   await deleteDoc(doc(db, "projects", projectId, "product-backlog", storyToDelete));
   storyToDelete = null;
   deleteModal.classList.add("hidden");
-  await loadStories();
+  
 };
 
 cancelDeleteBtn.onclick = () => {
@@ -358,7 +394,7 @@ saveStoryBtn.onclick = async () => {
 
     storyToEdit = null;
     createModal.classList.add("hidden");
-    await loadStories();
+    
     return;
   }
 
@@ -373,7 +409,7 @@ saveStoryBtn.onclick = async () => {
   });
 
   createModal.classList.add("hidden");
-  await loadStories();
+  
 };
 
 // Edit modal — pre-fill form with existing story data
@@ -515,7 +551,7 @@ importJsonInput.onchange = async () => {
   await updateDoc(projectRef, { latestStoryId: nextId });
 
   hideLoading();
-  await loadStories();
+  
 
   showPopup(
     "Import Complete",
