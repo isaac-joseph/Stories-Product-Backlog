@@ -35,43 +35,103 @@
     <h2 class="title">Sprint Backlog</h2>
     <p id="projectName" class="project-subtitle">Loading project...</p>
 
-    <!-- Sprint Schedule -->
+ 
+<!-- Sprint Overview -->
 <div class="sprint-schedule">
-  <div class="sprint-schedule-header">
-    <h3>Sprint Schedule</h3>
-    <span id="sprintDateStatus">Set your sprint timeline</span>
+
+  <div class="sprint-overview-header">
+    <h3>Sprint Overview</h3>
+    <span id="sprintDateStatus">Not scheduled</span>
   </div>
 
-  <div class="sprint-date-fields">
+  <!-- Sprint Dates -->
+  <div id="sprintDateDisplay" class="sprint-date-display">
     <div>
-      <label for="sprintStartDate">Start Date</label>
-      <input type="date" id="sprintStartDate" required>
+      <span>START DATE</span>
+      <strong id="formattedSprintStart">—</strong>
     </div>
 
     <div>
-      <label for="sprintEndDate">End Date</label>
-      <input type="date" id="sprintEndDate" required>
+      <span>END DATE</span>
+      <strong id="formattedSprintEnd">—</strong>
     </div>
-
-    <button id="saveSprintDatesBtn" class="btn">
-      Save Schedule
-    </button>
   </div>
 
-  <p id="sprintDateMessage" class="sprint-date-message"></p>
-</div>
-
-<div id="sprintDateDisplay" class="sprint-date-display" hidden>
+  <!-- Sprint Statistics -->
+  <div class="sprint-stats">
     <div>
-        <span>START</span>
-        <strong id="formattedSprintStart"></strong>
+      <span>Duration</span>
+      <strong id="sprintDuration">—</strong>
     </div>
 
     <div>
-        <span>END</span>
-        <strong id="formattedSprintEnd"></strong>
+      <span>Days Elapsed</span>
+      <strong id="sprintElapsed">—</strong>
     </div>
+
+    <div>
+      <span>Days Remaining</span>
+      <strong id="sprintRemaining">—</strong>
+    </div>
+  </div>
+
+  <!-- Sprint Timeline Progress -->
+  <div class="sprint-progress-section">
+    <div class="sprint-progress-label">
+      <span>Sprint Timeline</span>
+      <strong id="sprintProgressPercent">0%</strong>
+    </div>
+
+    <div class="sprint-progress-track">
+      <div id="sprintProgressBar"
+           class="sprint-progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- Task Completion Progress -->
+  <div class="sprint-progress-section">
+    <div class="sprint-progress-label">
+      <span>Task Completion</span>
+      <strong id="sprintTaskCount">0 of 0</strong>
+    </div>
+
+    <div class="sprint-progress-track">
+      <div id="sprintTaskProgressBar"
+           class="sprint-progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- Edit Sprint Schedule -->
+  <details id="sprintScheduleEditor"
+           class="sprint-schedule-editor" hidden>
+
+    <summary>Edit Sprint Schedule</summary>
+
+    <div class="sprint-date-fields">
+      <div>
+        <label for="sprintStartDate">Start Date</label>
+        <input type="datetime-local"
+               id="sprintStartDate" required>
+      </div>
+
+      <div>
+        <label for="sprintEndDate">End Date</label>
+        <input type="datetime-local"
+               id="sprintEndDate" required>
+      </div>
+
+      <button id="saveSprintDatesBtn" class="btn">
+        Save Schedule
+      </button>
+    </div>
+
+  </details>
+
+  <p id="sprintDateMessage"
+     class="sprint-date-message"></p>
+
 </div>
+
 
 
   <div class="legacy-nav-buttons">
