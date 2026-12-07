@@ -1564,9 +1564,12 @@ html[data-theme="light"] .settings-section p {
    ======================================== */
 
 .sprint-schedule {
+    width: 1200px;
+    max-width: 95vw;
+    box-sizing: border-box;
     text-align: left;
     padding: 26px;
-    margin: 25px auto;
+    margin: 25px auto 0;
 }
 
 /* Overview header */
@@ -1719,4 +1722,80 @@ html[data-theme="dark"] .sprint-date-fields input {
     .sprint-overview-header {
         flex-wrap: wrap;
     }
+}
+
+/* ========================================
+   TRUE BLACK DARK THEME
+   ======================================== */
+
+html:not([data-theme="light"]) {
+    --bg-dark: #000000;
+    --bg-panel: #0d0d0d;
+    --bg-secondary: #101010;
+    --text-light: #f5f5f5;
+    --border-color: #292929;
+
+    color-scheme: dark;
+}
+
+/* Navigation bar */
+
+html:not([data-theme="light"]) .header {
+    background: #000000;
+}
+
+/* Backlog tables */
+
+html:not([data-theme="light"]) .story-table {
+    background: #080808;
+}
+
+html:not([data-theme="light"]) .story-table th {
+    background: #0d0d0d;
+}
+
+/* Zebra striping */
+
+html:not([data-theme="light"])
+.story-table tbody tr:nth-child(odd) {
+    background-color: #080808;
+}
+
+html:not([data-theme="light"])
+.story-table tbody tr:nth-child(even) {
+    background-color: #141414;
+}
+
+/* Table hover */
+
+html:not([data-theme="light"])
+.story-table tbody tr:hover {
+    background-color: rgba(143, 123, 255, 0.12);
+}
+
+/* Sprint Overview */
+
+html:not([data-theme="light"]) .sprint-schedule {
+    background: #0d0d0d;
+}
+
+/* Menus */
+
+html:not([data-theme="light"]) .profile-menu {
+    background: #101010;
+}
+
+/* Pop-up windows */
+
+html:not([data-theme="light"]) .story-modal,
+html:not([data-theme="light"]) .delete-modal {
+    background: #0d0d0d;
+}
+
+/* Date inputs */
+
+html:not([data-theme="light"])
+.sprint-date-fields input {
+    background: #080808;
+    color-scheme: dark;
 }

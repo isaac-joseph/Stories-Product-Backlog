@@ -34,6 +34,10 @@ const sprintDateStatus = document.getElementById("sprintDateStatus");
 
 let isProjectOwner = false;
 
+let savedSprintStart = "";
+let savedSprintEnd = "";
+let unsubscribeSchedule = null;
+
 const projectId = new URLSearchParams(window.location.search).get("project");
 
 let currentUid    = null;
@@ -43,6 +47,10 @@ let currentDir    = "asc";
 let unsubscribeStories = null;
 // Auth check — verify user has access to this project
 onAuthStateChanged(auth, async (user) => {
+  if (unsubscribeSchedule) {
+    unsubscribeSchedule();
+    unsubscribeSchedule = null;
+}
 
   if (unsubscribeStories) {
     unsubscribeStories();
@@ -69,20 +77,29 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
 
-  // Load sprint dates
-isProjectOwner = project.ownerUid === currentUid;
 
-sprintStartDateInput.value = project.sprintStartDate || "";
-sprintEndDateInput.value = project.sprintEndDate || "";
+// Load sprint dates
+isProjectOwner = project.ownerUid === currentUid;
 
 sprintStartDateInput.disabled = !isProjectOwner;
 sprintEndDateInput.disabled = !isProjectOwner;
 saveSprintDatesBtn.hidden = !isProjectOwner;
 
-sprintDateStatus.textContent =
-    project.sprintStartDate && project.sprintEndDate
-        ? "Sprint dates configured"
-        : "No sprint dates configured";
+document.getElementById("sprintScheduleEditor").hidden =
+    !isProjectOwner;
+
+applySprintSchedule(project);
+unsubscribeSchedule = onSnapshot(
+    doc(db, "projects", projectId),
+    (snapshot) => {
+        if (snapshot.exists()) {
+            applySprintSchedule(snapshot.data());
+        }
+    },
+    (error) => {
+        console.error("Schedule sync failed:", error);
+    }
+);
 
         
     // Display the current project name
@@ -109,11 +126,11 @@ saveSprintDatesBtn.addEventListener("click", async () => {
         return;
     }
 
-    if (endDate < startDate) {
-        sprintDateMessage.textContent =
-            "End date cannot be before start date.";
-        sprintDateMessage.classList.add("error");
-        return;
+    if (new Date(endDate) <= new Date(startDate)) {
+    sprintDateMessage.textContent =
+        "End date must be after the start date.";
+    sprintDateMessage.classList.add("error");
+    return;
     }
 
     try {
@@ -126,8 +143,12 @@ saveSprintDatesBtn.addEventListener("click", async () => {
             sprintDatesUpdatedBy: currentUid
         });
 
-        sprintDateStatus.textContent = "Sprint dates configured";
+        savedSprintStart = startDate;
+        savedSprintEnd = endDate;
 
+        updateSprintOverview();
+
+    document.getElementById("sprintScheduleEditor").open = false;
         sprintDateMessage.textContent =
             "Sprint schedule saved successfully!";
 
@@ -145,6 +166,202 @@ saveSprintDatesBtn.addEventListener("click", async () => {
         saveSprintDatesBtn.disabled = false;
     }
 });
+
+
+
+
+function applySprintSchedule(project) {
+    savedSprintStart = project.sprintStartDate || "";
+    savedSprintEnd = project.sprintEndDate || "";
+
+    const editor = document.getElementById(
+        "sprintScheduleEditor"
+    );
+
+    if (!editor.open) {
+        sprintStartDateInput.value =
+            savedSprintStart.length === 10
+                ? savedSprintStart + "T00:00"
+                : savedSprintStart.slice(0, 16);
+
+        sprintEndDateInput.value =
+            savedSprintEnd.length === 10
+                ? savedSprintEnd + "T23:59"
+                : savedSprintEnd.slice(0, 16);
+    }
+
+    updateSprintOverview();
+}
+
+
+function formatSprintDate(date) {
+    const day = date.getDate();
+
+    const month = date.toLocaleString("en-GB", {
+        month: "long"
+    });
+
+    const year = date.getFullYear();
+
+    const time = date.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+    });
+
+    return `${day} ${month} ${year} ${time}`;
+}
+
+function updateSprintOverview() {
+    const dayMs = 1000 * 60 * 60 * 24;
+
+    const start = new Date(
+        savedSprintStart.length === 10
+            ? savedSprintStart + "T00:00"
+            : savedSprintStart
+    );
+
+    const end = new Date(
+        savedSprintEnd.length === 10
+            ? savedSprintEnd + "T23:59"
+            : savedSprintEnd
+    );
+
+    const now = new Date();
+
+    if (
+        !savedSprintStart ||
+        !savedSprintEnd ||
+        !Number.isFinite(start.getTime()) ||
+        !Number.isFinite(end.getTime()) ||
+        end <= start
+    ) {
+        sprintDateStatus.textContent = "Not scheduled";
+
+        [
+            "formattedSprintStart",
+            "formattedSprintEnd",
+            "sprintDuration",
+            "sprintElapsed",
+            "sprintRemaining"
+        ].forEach(id => {
+            document.getElementById(id).textContent = "—";
+        });
+
+        document.getElementById(
+            "sprintProgressBar"
+        ).style.width = "0%";
+
+        document.getElementById(
+            "sprintProgressPercent"
+        ).textContent = "0%";
+
+        return;
+    }
+
+    const duration = end - start;
+
+    const elapsed = Math.max(
+        0, Math.min(now - start, duration)
+    );
+
+    const remaining = Math.max(
+        0, Math.min(end - now, duration)
+    );
+
+    const progress = Math.floor(
+        (elapsed / duration) * 100
+    );
+
+    document.getElementById(
+        "formattedSprintStart"
+    ).textContent = formatSprintDate(start);
+
+    document.getElementById(
+        "formattedSprintEnd"
+    ).textContent = formatSprintDate(end);
+
+    document.getElementById(
+        "sprintDuration"
+    ).textContent =
+        Math.ceil(duration / dayMs) + " days";
+
+    document.getElementById(
+        "sprintElapsed"
+    ).textContent =
+        Math.floor(elapsed / dayMs) + " days";
+
+    
+    const remainingDays = Math.floor(remaining / dayMs);
+    const remainingHours = Math.floor(
+    (remaining % dayMs) / 3600000
+    );
+    const remainingMinutes = Math.floor(
+    (remaining % 3600000) / 60000
+    );
+
+    let remainingText;
+
+    if (now >= end) {
+    remainingText = "Ended";
+    } else if (remainingDays > 0) {
+    remainingText =
+        `${remainingDays}d ${remainingHours}h`;
+    } else if (remainingHours > 0) {
+    remainingText =
+        `${remainingHours}h ${remainingMinutes}m`;
+    } else if (remainingMinutes > 0) {
+    remainingText = `${remainingMinutes}m`;
+    } else {
+    remainingText = "< 1 min";
+    }
+
+document.getElementById(
+    "sprintRemaining"
+).textContent = remainingText;
+
+
+    document.getElementById(
+        "sprintProgressBar"
+    ).style.width = progress + "%";
+
+    document.getElementById(
+        "sprintProgressPercent"
+    ).textContent = progress + "%";
+
+    if (now < start) {
+        sprintDateStatus.textContent = "Upcoming";
+    } else if (now >= end) {
+        sprintDateStatus.textContent = "Past deadline";
+    } else {
+        sprintDateStatus.textContent = "In progress";
+    }
+}
+
+function updateSprintTaskProgress() {
+    const total = cachedStories.length;
+
+    const completed = cachedStories.filter(
+        story => story.status === "Done"
+    ).length;
+
+    const progress = total
+        ? Math.round((completed / total) * 100)
+        : 0;
+
+    document.getElementById(
+        "sprintTaskCount"
+    ).textContent =
+        `${completed} of ${total} completed · ${progress}%`;
+
+    document.getElementById(
+        "sprintTaskProgressBar"
+    ).style.width = progress + "%";
+}
+
+// Automatically update the sprint timeline
+setInterval(updateSprintOverview, 1000);
+
 
 
 async function loadStories() {
@@ -209,6 +426,7 @@ function renderStories() {
   sortedStories().forEach(addStoryRow);
   updateHeaderIndicators();
   updateBacklogTotals();
+  updateSprintTaskProgress();
 }
 
 // Update Sprint Backlog totals
