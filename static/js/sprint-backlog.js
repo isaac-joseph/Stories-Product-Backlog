@@ -20,9 +20,19 @@ import { showLoading, hideLoading } from "./loading.js";
 const storyList         = document.getElementById("storyList");
 const completeSprintBtn = document.getElementById("completeSprintBtn");
 const projectNameDisplay = document.getElementById("projectName");
+const exportMdBtn       = document.getElementById("exportMdBtn");
 const exportPdfBtn      = document.getElementById("exportPdfBtn");
 const totalStoriesDisplay = document.getElementById("totalStories");
 const totalStoryPointsDisplay = document.getElementById("totalStoryPoints");
+
+// Sprint Schedule Elements
+const sprintStartDateInput = document.getElementById("sprintStartDate");
+const sprintEndDateInput = document.getElementById("sprintEndDate");
+const saveSprintDatesBtn = document.getElementById("saveSprintDatesBtn");
+const sprintDateMessage = document.getElementById("sprintDateMessage");
+const sprintDateStatus = document.getElementById("sprintDateStatus");
+
+let isProjectOwner = false;
 
 const projectId = new URLSearchParams(window.location.search).get("project");
 
@@ -58,12 +68,84 @@ onAuthStateChanged(auth, async (user) => {
     window.location.href = "/projects";
     return;
   }
+
+  // Load sprint dates
+isProjectOwner = project.ownerUid === currentUid;
+
+sprintStartDateInput.value = project.sprintStartDate || "";
+sprintEndDateInput.value = project.sprintEndDate || "";
+
+sprintStartDateInput.disabled = !isProjectOwner;
+sprintEndDateInput.disabled = !isProjectOwner;
+saveSprintDatesBtn.hidden = !isProjectOwner;
+
+sprintDateStatus.textContent =
+    project.sprintStartDate && project.sprintEndDate
+        ? "Sprint dates configured"
+        : "No sprint dates configured";
+
+        
     // Display the current project name
     projectNameDisplay.textContent = project.projectName || "Team Workspace";
 
  await loadStories();
 startRealtimeStories();
 });
+
+
+// Save Sprint Schedule
+saveSprintDatesBtn.addEventListener("click", async () => {
+    if (!isProjectOwner || !currentUid) return;
+
+    const startDate = sprintStartDateInput.value;
+    const endDate = sprintEndDateInput.value;
+
+    sprintDateMessage.className = "sprint-date-message";
+
+    if (!startDate || !endDate) {
+        sprintDateMessage.textContent =
+            "Please select both a start and end date.";
+        sprintDateMessage.classList.add("error");
+        return;
+    }
+
+    if (endDate < startDate) {
+        sprintDateMessage.textContent =
+            "End date cannot be before start date.";
+        sprintDateMessage.classList.add("error");
+        return;
+    }
+
+    try {
+        saveSprintDatesBtn.disabled = true;
+
+        await updateDoc(doc(db, "projects", projectId), {
+            sprintStartDate: startDate,
+            sprintEndDate: endDate,
+            sprintDatesUpdatedAt: serverTimestamp(),
+            sprintDatesUpdatedBy: currentUid
+        });
+
+        sprintDateStatus.textContent = "Sprint dates configured";
+
+        sprintDateMessage.textContent =
+            "Sprint schedule saved successfully!";
+
+        sprintDateMessage.classList.add("success");
+
+    } catch (error) {
+        console.error("Sprint schedule error:", error);
+
+        sprintDateMessage.textContent =
+            "Unable to save sprint dates.";
+
+        sprintDateMessage.classList.add("error");
+
+    } finally {
+        saveSprintDatesBtn.disabled = false;
+    }
+});
+
 
 async function loadStories() {
   showLoading();
@@ -342,6 +424,86 @@ document.getElementById("confirmCompleteSprintBtn").onclick = async () => {
   sprintStoriesCache = [];
   hideLoading();
   await loadStories();
+};
+
+// ── Export Markdown ──────────────────────────────────────────────
+// Downloads every story currently in the sprint backlog as a .md file.
+
+exportMdBtn.onclick = async () => {
+  if (!cachedStories.length) {
+    alert("The sprint backlog is empty.");
+    return;
+  }
+
+  // Get project name
+  const projectSnap = await getDoc(doc(db, "projects", projectId));
+  const projectName = projectSnap.exists()
+    ? projectSnap.data().projectName || "Project"
+    : "Project";
+
+  // Create Markdown heading and project information
+  let markdown = `# Sprint Backlog\n\n`;
+  markdown += `**Project:** ${projectName}\n\n`;
+  markdown += `**Date:** ${new Date().toLocaleDateString()}\n\n`;
+
+  // Create story table
+  markdown += `## User Stories\n\n`;
+  markdown += `| ID | User Story / Task | Priority | Story Points | Spike | Status | Assigned |\n`;
+  markdown += `|---|---|---|---|---|---|---|\n`;
+
+  sortedStories().forEach(story => {
+    const description = (story.description || "")
+      .replace(/\|/g, "\\|")
+      .replace(/\n/g, " ");
+
+    markdown += `| ${story.numericId || ""} `;
+    markdown += `| ${description} `;
+    markdown += `| ${story.priority || ""} `;
+    markdown += `| ${story.estimate ?? ""} `;
+    markdown += `| ${story.spike || ""} `;
+    markdown += `| ${story.status || ""} `;
+    markdown += `| ${story.assigned || "Unassigned"} |\n`;
+  });
+
+  // Calculate sprint totals
+  const totalStories = cachedStories.length;
+
+  const totalStoryPoints = cachedStories.reduce(
+    (total, story) => total + (Number(story.estimate) || 0),
+    0
+  );
+
+  // Add backlog totals
+  markdown += `\n## Sprint Totals\n\n`;
+  markdown += `- **Total Stories:** ${totalStories}\n`;
+  markdown += `- **Total Story Points:** ${totalStoryPoints}\n`;
+
+  // Add completed and unfinished story counts
+  const completedStories = cachedStories.filter(
+    story => story.status === "Done"
+  ).length;
+
+  const unfinishedStories = totalStories - completedStories;
+
+  markdown += `- **Completed Stories:** ${completedStories}\n`;
+  markdown += `- **Unfinished Stories:** ${unfinishedStories}\n`;
+
+  // Create and download Markdown file
+  const blob = new Blob([markdown], {
+    type: "text/markdown;charset=utf-8"
+  });
+
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `sprint-backlog-${projectName.replace(/[^a-z0-9]/gi, "-")}.md`;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  URL.revokeObjectURL(url);
 };
 
 // ── Export PDF ──────────────────────────────────────────────────
