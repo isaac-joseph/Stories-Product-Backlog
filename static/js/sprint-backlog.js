@@ -163,11 +163,11 @@ function addStoryRow(story) {
   tr.innerHTML = `
     <td>${story.numericId || ""}</td>
     <td>${story.description || ""}</td>
+    <td>${story.assigned || "Unassigned"}</td>
     <td>${story.priority || ""}</td>
     <td>${story.estimate ?? ""}</td>
     <td>${story.spike || ""}</td>
     <td>${story.status || ""}</td>
-    <td>${story.assigned || "Unassigned"}</td>
     <td class="story-actions-cell">
       <div class="story-menu-wrapper">
         <div class="story-menu-icon" data-id="${story.id}">⋮</div>

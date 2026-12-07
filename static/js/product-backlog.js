@@ -147,16 +147,18 @@ function updateHeaderIndicators() {
   });
 }
 
+
+
 function addStoryRow(id, story) {
   const tr = document.createElement("tr");
   tr.innerHTML = `
     <td>${story.numericId || ""}</td>
     <td>${story.description || ""}</td>
+    <td>${story.assigned || "Unassigned"}</td>
     <td>${story.priority || ""}</td>
     <td>${story.estimate ?? ""}</td>
     <td>${story.spike || ""}</td>
     <td>${story.status || ""}</td>
-    <td>${story.assigned || "Unassigned"}</td>
     <td class="story-actions-cell">
       <div class="story-menu-wrapper">
         <div class="story-menu-icon" data-id="${id}">⋮</div>
@@ -502,11 +504,11 @@ exportPdfBtn.onclick = async () => {
   const rows = sortedStories().map(story => [
     story.numericId || "",
     story.description || "",
+    story.assigned || "Unassigned",
     story.priority || "",
     story.estimate ?? "",
     story.spike || "",
     story.status || "",
-    story.assigned || "Unassigned"
   ]);
 
   // Create PDF table
@@ -515,11 +517,11 @@ exportPdfBtn.onclick = async () => {
     head: [[
       "ID",
       "User Story / Task",
+      "Assigned",
       "Priority",
       "Story\nPoints",
       "Spike",
       "Status",
-      "Assigned"
     ]],
     body: rows,
     theme: "grid",
