@@ -182,6 +182,30 @@ const viewSignBtn = document.getElementById("viewSignBtn");
 const viewSignModal = document.getElementById("viewSignModal");
 const closeViewSignModalBtn = document.getElementById("closeViewSignModalBtn");
 
+async function validateSignOffRole(role) {
+    const ref = doc(db, "projects", projectId, "metrics", "teamInfo");
+    const snap = await getDoc(ref);
+
+    if (!snap.exists()) {
+        showPopup("Missing Team Info", "Please assign a Scrum Master and Product Owner before signing off.");
+        return false;
+    }
+
+    const teamInfo = snap.data();
+
+    if (role === "scrum-master" && !teamInfo.scrumMaster) {
+        showPopup("Unassigned Role", "No Scrum Master has been assigned yet.");
+        return false;
+    }
+
+    if (role === "product-owner" && !teamInfo.productOwner) {
+        showPopup("Unassigned Role", "No Product Owner has been assigned yet.");
+        return false;
+    }
+
+    return true;
+}
+
 function clearPreSignModal() {
     roleSelect.value = "";
     signatureInput.value = "";
@@ -257,6 +281,12 @@ savePreSignBtn.addEventListener("click", async () => {
     }
 
     try {
+        // Verify the selected role is assigned
+        if (role !== "developer") {
+            const isValid = await validateSignOffRole(role);
+            if (!isValid) return;
+        }
+
         const ref = doc(db, "projects", projectId, "metrics", "preSignatures");
         await setDoc(ref, {
             [role]: {
@@ -284,6 +314,12 @@ savePostSignBtn.addEventListener("click", async () => {
     }
 
     try {
+        // Verify the selected role is assigned
+        if (role !== "developer") {
+            const isValid = await validateSignOffRole(role);
+            if (!isValid) return;
+        }
+
         const ref = doc(db, "projects", projectId, "metrics", "postSignatures");
         await setDoc(ref, {
             [role]: {
