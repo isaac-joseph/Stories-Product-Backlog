@@ -546,7 +546,7 @@ exportMdBtn.onclick = async () => {
 
   // Create story table
   markdown += `## User Stories\n\n`;
-  markdown += `| ID | User Story / Task |  Assigned | Story Points | Spike | Status | Priority |\n`;
+  markdown += `| ID | User Story / Task | Assigned | Priority | Story Points | Spike | Status |\n`;
   markdown += `|---|---|---|---|---|---|---|\n`;
 
   sortedStories().forEach(story => {
