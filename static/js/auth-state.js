@@ -26,6 +26,13 @@ function bindLogo(loggedIn) {
 }
 
 onAuthStateChanged(auth, async (user) => {
+    document.querySelectorAll(
+    '.navigation-menu a, .desktop-nav a'
+  ).forEach(link => {
+    if (link.textContent.trim() === "Home") {
+      link.href = user ? "/projects" : "/";
+    }
+  });
   if (!user) {
     currentUserInfo = { uid: null, usernameLower: null, displayName: null, email: null };
     if (authArea) authArea.innerHTML = "";

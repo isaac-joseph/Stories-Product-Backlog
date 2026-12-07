@@ -9,7 +9,7 @@
   <script src="https://unpkg.com/lucide@0.456.0/dist/umd/lucide.min.js" defer></script>
   <script src="/js/navbar.js" defer></script>
 </head>
-<body>
+<body style="visibility: hidden;">
   <header class="header">
     <a href="/" class="logo">Stories</a>
     <div class="nav-right" id="authArea"></div>
@@ -81,12 +81,14 @@
   <script type="module">
     import { auth } from "/js/firebase.js";
     window.addEventListener("DOMContentLoaded", () => {
-      auth.onAuthStateChanged((user) => {
-        if (user) {
-          window.location.href = "/projects";
-        }
-      });
+  auth.onAuthStateChanged((user) => {
+    if (user) {
+      window.location.replace("/projects");
+    } else {
+      document.body.style.visibility = "visible";
+    }
     });
+  });
   </script>
   <script>
     window.addEventListener('load', () => {
