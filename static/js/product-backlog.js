@@ -546,7 +546,7 @@ exportMdBtn.onclick = async () => {
 
   // Create story table
   markdown += `## User Stories\n\n`;
-  markdown += `| ID | User Story / Task | Priority | Story Points | Spike | Status | Assigned |\n`;
+  markdown += `| ID | User Story / Task |  Assigned | Story Points | Spike | Status | Priority |\n`;
   markdown += `|---|---|---|---|---|---|---|\n`;
 
   sortedStories().forEach(story => {
@@ -555,12 +555,12 @@ exportMdBtn.onclick = async () => {
       .replace(/\n/g, " ");
 
     markdown += `| ${story.numericId || ""} `;
-    markdown += `| ${description} `;
-    markdown += `| ${story.priority || ""} `;
-    markdown += `| ${story.estimate ?? ""} `;
-    markdown += `| ${story.spike || ""} `;
-    markdown += `| ${story.status || ""} `;
-    markdown += `| ${story.assigned || "Unassigned"} |\n`;
+markdown += `| ${description} `;
+markdown += `| ${story.assigned || "Unassigned"} `;
+markdown += `| ${story.priority || ""} `;
+markdown += `| ${story.estimate ?? ""} `;
+markdown += `| ${story.spike || ""} `;
+markdown += `| ${story.status || ""} |\n`;
   });
 
   // Add backlog totals
@@ -654,14 +654,14 @@ exportPdfBtn.onclick = async () => {
       fillColor: [106, 90, 205]
     },
     columnStyles: {
-      0: { cellWidth: 12 },
-      1: { cellWidth: 65 },
-      2: { cellWidth: 17 },
-      3: { cellWidth: 17 },
-      4: { cellWidth: 15 },
-      5: { cellWidth: 20 },
-      6: { cellWidth: 35 }
-    },
+   0: { cellWidth: 12 },
+   1: { cellWidth: 65 },
+   2: { cellWidth: 35 },
+   3: { cellWidth: 17 },
+   4: { cellWidth: 17 },
+   5: { cellWidth: 15 },
+   6: { cellWidth: 20 }
+},
     margin: { left: 14, right: 14 }
   });
 
