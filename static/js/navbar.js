@@ -28,24 +28,67 @@
         </button>
 
         <nav id="navigationMenu"
-             class="navigation-menu" hidden>
+     class="navigation-menu"
+     aria-label="Workspace navigation">
 
-            <h4>Workspace</h4>
+    <div class="sidebar-brand">
+    <span class="sidebar-logo">Stories.</span>
+</div>
 
-            <a href="/">Home</a>
-            <a href="/projects">My Products</a>
-            <a href="/about">About</a>
+<div class="sidebar-search">
+    <i data-lucide="search"></i>
+    <input
+        type="search"
+        id="sidebarSearch"
+        placeholder="Search navigation..."
+        aria-label="Search navigation"
+        autocomplete="off"
+    >
+</div>
 
-            <div id="projectNavigation"></div>
-            <div id="pageActions"></div>
-        </nav>
-    `);
+<h4>Workspace</h4>
 
-    const button = document.getElementById("menuToggle");
+    <a href="/">Home</a>
+    <a href="/projects">My Products</a>
+    <a href="/about">About</a>
+    <div id="pinnedProducts"></div>
+    <div id="projectNavigation"></div>
+    <div id="pageActions"></div>
+</nav>
+`);
+
+const button = document.getElementById("menuToggle");
     const menu = document.getElementById("navigationMenu");
     const projectNav = document.getElementById("projectNavigation");
     const actions = document.getElementById("pageActions");
 
+    // Highlight the current workspace page
+menu.querySelectorAll("a[href]").forEach(link => {
+    const linkPath = new URL(link.href).pathname
+        .replace(/\/index\.html$/, "")
+        .replace(/\/$/, "");
+
+    const isActive = linkPath === currentPage;
+
+    link.classList.toggle("active", isActive);
+
+    if (isActive) {
+        link.setAttribute("aria-current", "page");
+    }
+});
+
+// Sidebar navigation search
+const sidebarSearch = document.getElementById("sidebarSearch");
+
+sidebarSearch?.addEventListener("input", () => {
+    const query = sidebarSearch.value.trim().toLowerCase();
+
+    menu.querySelectorAll("a[href], #pageActions button").forEach(item => {
+        const matches = item.textContent.toLowerCase().includes(query);
+
+        item.hidden = !matches;
+    });
+});
     const oldContainers = new Set();
 
     // Move existing buttons without removing their functionality
@@ -128,32 +171,69 @@
         }
     });
 
-    // Open and close menu
-    function setMenu(open) {
-        menu.hidden = !open;
-        button.innerHTML = open
-        ? '<i data-lucide="x"></i>'
-        : '<i data-lucide="menu"></i>';
+   // Sidebar navigation controls
+function setMenu(open) {
+    const isDesktop = window.innerWidth >= 1024;
+    const collapsed = isDesktop && !open;
 
-        window.lucide?.createIcons();
-        button.setAttribute("aria-expanded", open);
-    }
+    document.body.classList.toggle(
+        "sidebar-open", isDesktop || open
+    );
 
-    button.addEventListener("click", (event) => {
-        event.stopPropagation();
+    document.body.classList.toggle(
+        "sidebar-collapsed", collapsed
+    );
+
+    menu.hidden = isDesktop ? false : !open;
+
+    button.innerHTML = isDesktop
+        ? '<i data-lucide="panel-left"></i>'
+        : open
+            ? '<i data-lucide="x"></i>'
+            : '<i data-lucide="menu"></i>';
+
+    button.setAttribute("aria-expanded", open);
+    button.setAttribute(
+        "aria-label",
+        open ? "Collapse navigation" : "Expand navigation"
+    );
+
+    window.lucide?.createIcons();
+}
+
+button.addEventListener("click", (event) => {
+    event.stopPropagation();
+
+    if (window.innerWidth >= 1024) {
+        const collapsed = document.body.classList.contains(
+            "sidebar-collapsed"
+        );
+
+        setMenu(collapsed);
+
+        localStorage.setItem(
+            "storiesSidebarCollapsed",
+            String(!collapsed)
+        );
+    } else {
         setMenu(menu.hidden);
-    });
+    }
+});
 
     menu.addEventListener("click", event => {
-        if (event.target.closest("a, button:not(:disabled)")) {
-            setMenu(false);
-        }
+    if (window.innerWidth >= 1024) return;
+
+    if (event.target.closest("a, button:not(:disabled)")) {
+        setMenu(false);
+    }
     });
 
     document.addEventListener("click", event => {
-        if (!nav.contains(event.target)) {
-            setMenu(false);
-        }
+    if (window.innerWidth >= 1024) return;
+
+    if (!nav.contains(event.target)) {
+        setMenu(false);
+    }
     });
 
     document.addEventListener("keydown", event => {
@@ -261,6 +341,119 @@ shortcuts.forEach(original => {
     });
 });
 
-setMenu(false);
+// Restore saved sidebar preference
+function initializeSidebar() {
+    const isDesktop = window.innerWidth >= 1024;
+
+    const savedCollapsed =
+        localStorage.getItem("storiesSidebarCollapsed") === "true";
+
+    setMenu(isDesktop && !savedCollapsed);
+}
+
+// Custom navigation tooltips
+const sidebarTooltip = document.createElement("div");
+sidebarTooltip.className = "sidebar-tooltip";
+sidebarTooltip.setAttribute("aria-hidden", "true");
+document.body.appendChild(sidebarTooltip);
+
+menu.querySelectorAll("a, button").forEach(item => {
+    const label = item.textContent.trim();
+
+    if (!label) return;
+
+    if (!item.hasAttribute("aria-label")) {
+        item.setAttribute("aria-label", label);
+    }
+
+    item.removeAttribute("title");
+
+    function showTooltip() {
+        if (!document.body.classList.contains("sidebar-collapsed")) {
+            return;
+        }
+
+        const rect = item.getBoundingClientRect();
+
+        sidebarTooltip.textContent = label;
+        sidebarTooltip.style.left = `${rect.right + 16}px`;
+        sidebarTooltip.style.top = `${rect.top + rect.height / 2}px`;
+        sidebarTooltip.classList.add("visible");
+    }
+
+    function hideTooltip() {
+        sidebarTooltip.classList.remove("visible");
+    }
+
+    item.addEventListener("mouseenter", showTooltip);
+    item.addEventListener("mouseleave", hideTooltip);
+    item.addEventListener("focus", showTooltip);
+    item.addEventListener("blur", hideTooltip);
+});
+
+button.addEventListener("click", () => {
+    sidebarTooltip.classList.remove("visible");
+});
+
+// Render pinned products in the sidebar
+function renderPinnedProducts() {
+    const container = document.getElementById("pinnedProducts");
+
+    if (!container) return;
+
+    container.replaceChildren();
+
+    const uid = window.storiesUserUid;
+
+    if (!uid) return;
+
+    const pinnedProducts = JSON.parse(
+        localStorage.getItem(`storiesPinnedProducts_${uid}`) || "[]"
+    );
+
+    if (pinnedProducts.length === 0) return;
+
+    const divider = document.createElement("hr");
+    const heading = document.createElement("h4");
+
+    heading.textContent = "Pinned Products";
+
+    container.append(divider, heading);
+
+    pinnedProducts.forEach(product => {
+        const link = document.createElement("a");
+
+        link.href = `/product-backlog?project=${encodeURIComponent(product.id)}`;
+        link.title = product.name;
+        link.setAttribute("aria-label", product.name);
+
+        const icon = document.createElement("i");
+        icon.setAttribute("data-lucide", "pin");
+
+        const label = document.createElement("span");
+        label.textContent = product.name;
+
+        link.append(icon, label);
+        container.appendChild(link);
+    });
+
+    window.lucide?.createIcons();
+}
+
+window.addEventListener(
+    "pinnedProductsChanged",
+    renderPinnedProducts
+);
+
+renderPinnedProducts();
+
+
+
+initializeSidebar();
+
+// Handle desktop and mobile screen changes
+const sidebarBreakpoint = window.matchMedia("(min-width: 1024px)");
+
+sidebarBreakpoint.addEventListener("change", initializeSidebar);
 window.lucide?.createIcons();
 })();

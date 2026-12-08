@@ -27,15 +27,49 @@
     <div id="inboxList" class="inbox-list"></div>
   </div>
 
-  <div class="container" style="margin-top: 60px;">
-    <h2 class="title">My Products</h2>
+  <main class="products-workspace">
+
+    <div class="products-heading">
+        <div class="products-breadcrumb">
+            Workspace / My Products
+        </div>
+
+        <h1>My Products</h1>
+
+        <p>Manage and organize your products in one place.</p>
+
         <div class="legacy-nav-buttons">
-        <button id="openCreateProject" class="btn">Create Product</button>
+            <button id="openCreateProject" class="btn">
+                Create Product
+            </button>
+        </div>
     </div>
-  </div>
 
-  <div id="projectList"></div>
+<div class="products-toolbar">
 
+    <div class="product-filters">
+        <button class="product-filter active" data-filter="all">All Products</button>
+        <button class="product-filter" data-filter="owned">Owned</button>
+        <button class="product-filter" data-filter="shared">Shared</button>
+        <button class="product-filter" data-filter="pinned">Pinned</button>
+    </div>
+
+    <div class="product-search">
+        <i data-lucide="search"></i>
+        <input
+            type="search"
+            id="productSearch"
+            placeholder="Search products..."
+            aria-label="Search products"
+            autocomplete="off"
+        >
+    </div>
+
+</div>
+
+    <div id="projectList"></div>
+
+</main>
   <!-- CREATE PROJECT MODAL -->
   <div id="createProjectModal" class="modal hidden">
     <div class="modal-content story-modal">

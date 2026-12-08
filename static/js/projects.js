@@ -62,27 +62,218 @@ async function loadProjects() {
   ownedSnap.forEach(d => addProjectCard(d.id, d.data().projectName, true, d.data().owner));
   sharedSnap.forEach(d => addProjectCard(d.id, d.data().projectName, false, d.data().owner));
 
-  hideLoading();
+  window.lucide?.createIcons();
+
+filterProducts();
+
+hideLoading();
 }
+
+// Product search and filters
+let activeProductFilter = "all";
+
+function filterProducts() {
+    const query = document.getElementById("productSearch")
+        .value.trim().toLowerCase();
+
+    document.querySelectorAll("#projectList .project-card").forEach(card => {
+        const name = card.querySelector(".project-name")
+            .textContent.toLowerCase();
+
+        const ownership = card.dataset.ownership;
+
+        const isPinned = card.querySelector(".pin")
+            ?.classList.contains("pinned");
+
+        const matchesSearch = name.includes(query);
+
+        const matchesFilter =
+            activeProductFilter === "all" ||
+            activeProductFilter === ownership ||
+            (activeProductFilter === "pinned" && isPinned);
+
+        card.hidden = !(matchesSearch && matchesFilter);
+    });
+}
+
+document.querySelectorAll(".product-filter").forEach(button => {
+    button.addEventListener("click", () => {
+        document.querySelectorAll(".product-filter").forEach(btn => {
+            btn.classList.remove("active");
+        });
+
+        button.classList.add("active");
+        activeProductFilter = button.dataset.filter;
+
+        filterProducts();
+    });
+});
+
+document.getElementById("productSearch")
+    ?.addEventListener("input", filterProducts);
+
+// Close product menus when clicking outside
+document.addEventListener("click", (e) => {
+    if (e.target.closest(".project-menu-wrapper")) return;
+
+    document.querySelectorAll(".project-dropdown").forEach(menu => {
+        menu.hidden = true;
+    });
+
+    document.querySelectorAll(".project-menu-toggle").forEach(button => {
+        button.setAttribute("aria-expanded", "false");
+    });
+});
 
 function addProjectCard(projectId, name, isOwner, ownerName) {
   const card = document.createElement("div");
   card.classList.add("project-card");
+  card.dataset.projectId = projectId;
+  card.dataset.ownership = isOwner ? "owned" : "shared";
 
   card.innerHTML = `
     <div class="project-info">
-      <h3 class="project-name">${name}</h3>
-      <p class="project-type">${isOwner ? "Owner" : `Shared by: ${ownerName}`}</p>
+        <div class="project-icon">
+            <i data-lucide="${isOwner ? "layers" : "folder"}"></i>
+        </div>
+
+        <div class="project-details">
+            <h3 class="project-name"></h3>
+            <p class="project-type"></p>
+        </div>
     </div>
+
     <div class="project-actions">
-      ${isOwner
-        ? `<button class="project-btn share">Share</button>
-           <button class="project-btn rename">Rename</button>
-           <button class="project-btn delete">Delete</button>`
-        : `<button class="project-btn leave">Leave Project</button>`
-      }
+        <button class="project-btn pin"
+                type="button"
+                title="Pin product"
+                aria-label="Pin product">
+            <i data-lucide="pin"></i>
+        </button>
+
+        <div class="project-menu-wrapper">
+            <button class="project-menu-toggle"
+                    type="button"
+                    title="Product actions"
+                    aria-label="Product actions"
+                    aria-expanded="false">
+                <i data-lucide="ellipsis"></i>
+            </button>
+
+            <div class="project-dropdown" hidden>
+                ${isOwner
+                    ? `
+                    <button class="project-btn share">
+                        <i data-lucide="share-2"></i>
+                        Share product
+                    </button>
+
+                    <button class="project-btn rename">
+                        <i data-lucide="pencil"></i>
+                        Rename product
+                    </button>
+
+                    <hr>
+
+                    <button class="project-btn delete">
+                        <i data-lucide="trash-2"></i>
+                        Delete product
+                    </button>
+                    `
+                    : `
+                    <button class="project-btn leave">
+                        <i data-lucide="log-out"></i>
+                        Leave project
+                    </button>
+                    `
+                }
+            </div>
+        </div>
     </div>
-  `;
+`;
+
+card.querySelector(".project-name").textContent = name;
+
+card.querySelector(".project-type").textContent =
+    isOwner ? "Owner" : `Shared by: ${ownerName}`;
+
+// Product dropdown menu
+const menuToggle = card.querySelector(".project-menu-toggle");
+const dropdown = card.querySelector(".project-dropdown");
+
+menuToggle.addEventListener("click", (e) => {
+    e.stopPropagation();
+
+    const wasOpen = !dropdown.hidden;
+
+    document.querySelectorAll(".project-dropdown").forEach(menu => {
+        menu.hidden = true;
+    });
+
+    document.querySelectorAll(".project-menu-toggle").forEach(btn => {
+        btn.setAttribute("aria-expanded", "false");
+    });
+
+    dropdown.hidden = wasOpen;
+    menuToggle.setAttribute("aria-expanded", String(!wasOpen));
+});
+
+dropdown.addEventListener("click", (e) => {
+    e.stopPropagation();
+    dropdown.hidden = true;
+    menuToggle.setAttribute("aria-expanded", "false");
+});
+
+// Pin and unpin products
+const pinButton = card.querySelector(".pin");
+const pinKey = `storiesPinnedProducts_${currentUserUid}`;
+
+let pinnedProducts = JSON.parse(
+    localStorage.getItem(pinKey) || "[]"
+);
+
+function updatePinButton() {
+    const isPinned = pinnedProducts.some(
+        product => product.id === projectId
+    );
+
+    pinButton.classList.toggle("pinned", isPinned);
+    pinButton.title = isPinned ? "Unpin product" : "Pin product";
+    pinButton.setAttribute("aria-label", pinButton.title);
+    pinButton.setAttribute("aria-pressed", String(isPinned));
+    filterProducts();
+}
+
+updatePinButton();
+
+pinButton.addEventListener("click", (e) => {
+    e.stopPropagation();
+
+    pinnedProducts = JSON.parse(
+        localStorage.getItem(pinKey) || "[]"
+    );
+
+    if (pinnedProducts.some(product => product.id === projectId)) {
+        pinnedProducts = pinnedProducts.filter(
+            product => product.id !== projectId
+        );
+    } else {
+        pinnedProducts.push({
+            id: projectId,
+            name: name
+        });
+    }
+
+    localStorage.setItem(
+        pinKey,
+        JSON.stringify(pinnedProducts)
+    );
+
+    updatePinButton();
+
+    window.dispatchEvent(new Event("pinnedProductsChanged"));
+});
+
 
   card.addEventListener("click", () => {
     window.location.href = `/product-backlog?project=${projectId}`;

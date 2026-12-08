@@ -26,6 +26,11 @@ function bindLogo(loggedIn) {
 }
 
 onAuthStateChanged(auth, async (user) => {
+    window.storiesUserUid = user?.uid || null;
+
+    window.dispatchEvent(
+    new Event("pinnedProductsChanged")
+);
     document.querySelectorAll(
     '.navigation-menu a, .desktop-nav a'
   ).forEach(link => {
