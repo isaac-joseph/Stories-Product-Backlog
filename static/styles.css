@@ -2135,8 +2135,9 @@ html[data-theme="light"] .sidebar-search {
 @media (min-width: 1024px) {
 
     body.sidebar-collapsed {
-        padding-left: 88px;
-    }
+    padding-left: 88px;
+    padding-right: 88px;
+}
 
     body.sidebar-collapsed .navigation-menu {
         width: 64px;
@@ -2602,10 +2603,11 @@ html:not([data-theme="light"]) .project-dropdown {
     gap: 8px;
     margin-left: auto;
 }
-/* Center floating header on desktop */
+/* Center floating header */
 @media (min-width: 1024px) {
     .header {
-        max-width: 1200px;
+        width: calc(100% - 48px);
+        max-width: none;
         margin-left: auto;
         margin-right: auto;
     }
