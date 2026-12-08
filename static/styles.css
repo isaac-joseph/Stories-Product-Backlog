@@ -2602,3 +2602,11 @@ html:not([data-theme="light"]) .project-dropdown {
     gap: 8px;
     margin-left: auto;
 }
+/* Center floating header on desktop */
+@media (min-width: 1024px) {
+    .header {
+        max-width: 1200px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
