@@ -3247,3 +3247,12 @@ a.dashboard-stat:hover {
     font-size: 14px;
     font-weight: 600;
 }
+/* Stories Brand Identity */
+
+:root {
+    --brand-accent: #a99aff;
+}
+
+.brand-period {
+    color: var(--brand-accent);
+}

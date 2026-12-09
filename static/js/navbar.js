@@ -32,7 +32,7 @@
      aria-label="Workspace navigation">
 
     <div class="sidebar-brand">
-    <span class="sidebar-logo">Stories.</span>
+    <span class="sidebar-logo">Stories<span class="brand-period">.</span></span>
 </div>
 
 <div class="sidebar-search">
