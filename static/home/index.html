@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+
+    <title>Home | Stories</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <script src="https://unpkg.com/lucide@0.456.0/dist/umd/lucide.min.js" defer></script>
+    <script src="/js/navbar.js" defer></script>
+</head>
+
+<body>
+
+    <header class="header">
+        <a href="/" class="logo">Stories</a>
+
+        <div class="nav-right">
+            <div id="inboxIcon" class="inbox-icon">
+                🔔
+                <span id="inboxBadge" class="inbox-badge hidden"></span>
+            </div>
+
+            <div id="authArea"></div>
+        </div>
+    </header>
+
+    <div id="inboxPanel" class="inbox-panel hidden">
+        <h3>Share Requests</h3>
+        <div id="inboxList" class="inbox-list"></div>
+    </div>
+
+    <main class="products-workspace home-workspace">
+
+        <div class="products-heading">
+            <div class="products-breadcrumb">
+                Workspace / Home
+            </div>
+
+            <h1 id="homeGreeting">Welcome back.</h1>
+            <p>Here's what's happening across your workspace.</p>
+        </div>
+
+        <div class="dashboard-stats">
+
+    <a href="/projects/" class="dashboard-stat dashboard-stat-link">
+        <i data-lucide="folder"></i>
+        <h2 id="totalProducts">—</h2>
+        <p>Total Products</p>
+    </a>
+
+    <button type="button"
+        id="activeSprintsCard"
+        class="dashboard-stat dashboard-stat-link"
+        aria-controls="activeSprintsSection"
+        aria-expanded="false">
+
+    <i data-lucide="layers"></i>
+    <h2 id="activeSprints">—</h2>
+    <p>Active Sprints</p>
+
+</button>
+
+    <button type="button"
+            id="myTasksCard"
+            class="dashboard-stat dashboard-stat-link"
+            aria-controls="myTasksSection"
+            aria-expanded="false">
+
+        <i data-lucide="list-todo"></i>
+        <h2 id="assignedTasks">—</h2>
+        <p>My Tasks</p>
+
+    </button>
+
+    <button type="button"
+        id="completedTasksCard"
+        class="dashboard-stat dashboard-stat-link"
+        aria-controls="completedTasksSection"
+        aria-expanded="false">
+
+    <i data-lucide="circle-check"></i>
+    <h2 id="completedTasks">—</h2>
+    <p>Completed Tasks</p>
+
+</button>
+
+</div>
+
+
+        <section class="dashboard-section" id="myTasksSection" hidden>
+            <h2>My Tasks</h2>
+            <div id="myTasksList"></div>
+        </section>
+        <section class="dashboard-section" id="activeSprintsSection" hidden>
+    <h2>Active Sprints</h2>
+    <div id="activeSprintsList"></div>
+</section>
+
+<section class="dashboard-section" id="completedTasksSection" hidden>
+    <h2>Completed Tasks</h2>
+    <div id="completedTasksList"></div>
+</section>
+
+
+        <section class="dashboard-section">
+            <h2>Recent Products</h2>
+            <div id="recentProducts"></div>
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Quick Actions</h2>
+
+            <div class="dashboard-actions">
+                <a href="/projects" class="dashboard-action">
+                    <i data-lucide="folder-open"></i>
+                    View Products
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <script type="module" src="/js/firebase.js"></script>
+    <script type="module" src="/js/auth-state.js"></script>
+    <script type="module" src="/js/inbox.js"></script>
+    <script type="module" src="/js/sharing.js"></script>
+    <script type="module" src="/js/home.js"></script>
+
+</body>
+</html>

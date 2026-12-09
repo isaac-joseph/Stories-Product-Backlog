@@ -7,7 +7,7 @@
     <script src="/js/theme.js"></script>
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="metrics.css" />
-    <title>Sprint Backlog</title>
+    <title>Metrics</title>
     <link rel="icon" type="image/png" href="/favicon.png">
     <script src="https://unpkg.com/lucide@0.456.0/dist/umd/lucide.min.js" defer></script>
     <script src="/js/navbar.js" defer></script>
@@ -44,8 +44,35 @@
             <button id="exportPdfBtn" class="btn">Export PDF</button>
         </div>
     </div>
+<div class="metrics-tabs">
 
-    <div class="metrics-container">
+    <button class="metrics-tab" data-tab="overview">
+        <i data-lucide="layout-dashboard"></i>
+        Overview
+    </button>
+
+    <button class="metrics-tab active" data-tab="sprint">
+        <i data-lucide="chart-no-axes-column"></i>
+        Sprint Metrics
+    </button>
+
+    <button class="metrics-tab" data-tab="team">
+        <i data-lucide="users"></i>
+        Team
+    </button>
+
+    <button class="metrics-tab" data-tab="history">
+        <i data-lucide="history"></i>
+        History
+    </button>
+
+    <button class="metrics-tab" data-tab="reports">
+        <i data-lucide="file-text"></i>
+        Reports
+    </button>
+
+</div>
+    <div class="metrics-container metrics-panel" id="metrics-sprint">
         <div class="left-column">
             <div class="box-top">
                 <div class="story-actions-cell" style="position: absolute; top: 12px; right: 12px;">
@@ -74,10 +101,37 @@
                     </div>
                 </div>
                 <h3>Signatures</h3>
-                <p><strong>Preliminary Signoff</strong></p>
-                <p id="preSignaturesDisplay">0 / 2 signatures</p>
-                <p><strong>Final Signoff</strong></p>
-                <p id="postSignaturesDisplay">0 / 2 signatures</p>
+                <div class="signature-progress-group">
+
+    <div class="signature-progress-header">
+        <strong>Preliminary Signoff</strong>
+        <span id="preSignatureStatus">Pending</span>
+    </div>
+
+    <div class="signature-progress-track">
+        <div class="signature-progress-fill"
+             id="preSignatureProgress"></div>
+    </div>
+
+    <p id="preSignaturesDisplay">0 / 2 signatures</p>
+
+</div>
+
+<div class="signature-progress-group">
+
+    <div class="signature-progress-header">
+        <strong>Final Signoff</strong>
+        <span id="postSignatureStatus">Pending</span>
+    </div>
+
+    <div class="signature-progress-track">
+        <div class="signature-progress-fill"
+             id="postSignatureProgress"></div>
+    </div>
+
+    <p id="postSignaturesDisplay">0 / 2 signatures</p>
+
+</div>
             </div>
         </div>
         <div class="box-right">
@@ -112,6 +166,165 @@
         </div>
     </div>
 
+    <!-- Metrics Overview -->
+<section class="metrics-panel metrics-content"
+         id="metrics-overview" hidden>
+
+    <h2>Sprint Overview</h2>
+    <p>Monitor your sprint performance and progress.</p>
+
+    <div class="metrics-stat-grid">
+
+        <div class="metrics-stat-card">
+            <i data-lucide="users"></i>
+            <h3 id="overviewCapacity">—</h3>
+            <span>Team Capacity</span>
+        </div>
+
+        <div class="metrics-stat-card">
+            <i data-lucide="target"></i>
+            <h3 id="overviewCommitted">—</h3>
+            <span>Committed Points</span>
+        </div>
+
+        <div class="metrics-stat-card">
+            <i data-lucide="circle-check"></i>
+            <h3 id="overviewDelivered">—</h3>
+            <span>Delivered Points</span>
+        </div>
+
+        <div class="metrics-stat-card">
+            <i data-lucide="chart-no-axes-column"></i>
+            <h3 id="overviewDeliveryRate">—</h3>
+            <span>Delivery Rate</span>
+        </div>
+
+    </div>
+
+    <div class="metrics-chart-grid">
+<div class="metrics-chart-card">
+
+    <h3>Sprint Performance</h3>
+    <p>Compare planned work against actual delivery.</p>
+
+    <div class="metrics-bar-row">
+        <div class="metrics-bar-label">
+            <span>Team Capacity</span>
+            <strong id="chartCapacityValue">0 pts</strong>
+        </div>
+        <div class="metrics-bar-track">
+            <div class="metrics-bar capacity-bar"
+                 id="chartCapacityBar"></div>
+        </div>
+    </div>
+
+    <div class="metrics-bar-row">
+        <div class="metrics-bar-label">
+            <span>Committed Points</span>
+            <strong id="chartCommittedValue">0 pts</strong>
+        </div>
+        <div class="metrics-bar-track">
+            <div class="metrics-bar committed-bar"
+                 id="chartCommittedBar"></div>
+        </div>
+    </div>
+
+    <div class="metrics-bar-row">
+        <div class="metrics-bar-label">
+            <span>Worked Points</span>
+            <strong id="chartWorkedValue">0 pts</strong>
+        </div>
+        <div class="metrics-bar-track">
+            <div class="metrics-bar worked-bar"
+                 id="chartWorkedBar"></div>
+        </div>
+    </div>
+
+    <div class="metrics-bar-row">
+        <div class="metrics-bar-label">
+            <span>Delivered Points</span>
+            <strong id="chartDeliveredValue">0 pts</strong>
+        </div>
+        <div class="metrics-bar-track">
+            <div class="metrics-bar delivered-bar"
+                 id="chartDeliveredBar"></div>
+        </div>
+    </div>
+
+</div>
+<div class="metrics-chart-card delivery-chart-card">
+
+    <h3>Delivery Progress</h3>
+    <p>Committed vs. delivered points.</p>
+
+    <div class="delivery-ring" id="deliveryRing">
+        <div class="delivery-ring-inner">
+            <strong id="deliveryPercentage">0%</strong>
+            <span>Delivered</span>
+        </div>
+    </div>
+
+    <div class="delivery-legend">
+
+        <div class="delivery-legend-row">
+            <span>
+                <i class="delivery-dot delivered-dot"></i>
+                Delivered
+            </span>
+            <strong id="deliveryPoints">0 pts</strong>
+        </div>
+
+        <div class="delivery-legend-row">
+            <span>
+                <i class="delivery-dot remaining-dot"></i>
+                Remaining
+            </span>
+            <strong id="remainingPoints">0 pts</strong>
+        </div>
+
+    </div>
+
+</div>
+
+</div>
+<div class="metrics-chart-card team-contributions-card">
+
+    <h3>Team Contributions</h3>
+    <p>Individual story point delivery and performance.</p>
+
+    <div id="teamContributionsList"
+         class="team-contributions-list">
+    </div>
+
+</div>
+</section>
+
+<!-- Team Analytics -->
+<section class="metrics-panel metrics-content"
+         id="metrics-team" hidden>
+
+    <h2>Team</h2>
+    <p>Monitor team capacity and individual contributions.</p>
+
+</section>
+
+<!-- Sprint History -->
+<section class="metrics-panel metrics-content"
+         id="metrics-history" hidden>
+
+    <h2>History</h2>
+    <p>Compare performance across previous sprints.</p>
+
+</section>
+
+<!-- Reports -->
+<section class="metrics-panel metrics-content"
+         id="metrics-reports" hidden>
+
+    <h2>Reports</h2>
+    <p>View and export sprint performance reports.</p>
+
+</section>
     <div id="memberMetricsModal" class="modal hidden">
         <div class="modal-content story-modal">
             <h3 id="memberMetricsModalTitle">Edit Member Data</h3>

@@ -48,7 +48,7 @@
 
 <h4>Workspace</h4>
 
-    <a href="/">Home</a>
+    <a href="/home/">Home</a>
     <a href="/projects">My Products</a>
     <a href="/about">About</a>
     <div id="pinnedProducts"></div>

@@ -1,15 +1,13 @@
 .metrics-container {
     display: flex;
-    flex-direction: row;
-    /* force horizontal */
-    gap: 22px;
-    padding: 40px;
-    margin-top: 20px;
-    width: 96%;
-    max-width: 1500px;
+    flex-direction: column;
+    gap: 16px;
+    padding: 0;
+    margin: 24px auto;
+    width: calc(100% - 64px);
+    max-width: 1600px;
     box-sizing: border-box;
     align-self: center;
-    /* handle the body's align-items */
 }
 
 .box-left {
@@ -52,11 +50,16 @@
     font-size: 15px;
     text-transform: uppercase;
     letter-spacing: 0.4px;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
+    writing-mode: horizontal-tb;
+    transform: none;
     white-space: nowrap;
     vertical-align: bottom;
-    height: 220px;
+    height: auto;
+    white-space: normal;
+    text-align: center;
+    vertical-align: middle;
+    padding: 16px 10px;
+    line-height: 1.5;
 }
 
 .metrics-table th:first-child {
@@ -116,10 +119,19 @@ html[data-theme="light"] .metrics-table tfoot td {
 }
 
 .left-column {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 768px) {
+    .left-column {
+        grid-template-columns: 1fr;
+    }
+
+    .metrics-container {
+        width: calc(100% - 32px);
+    }
 }
 
 .box-top {
@@ -157,4 +169,113 @@ html[data-theme="light"] .metrics-table tbody tr:nth-child(even) {
 /* Row Hover Effect */
 .metrics-table tbody tr:hover {
   background-color: rgba(143, 123, 255, 0.12);
+}
+
+/* Sprint Metrics Glass Styling */
+
+#metrics-sprint .left-column > div,
+#metrics-sprint .right-column > div {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--glass-radius);
+    backdrop-filter: blur(var(--glass-blur));
+    box-shadow: none;
+    box-sizing: border-box;
+}
+
+/* Modern Metrics Table */
+
+#metrics-sprint table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+#metrics-sprint table th {
+    background: rgba(124, 106, 247, 0.08);
+    color: var(--purple-light);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 16px 10px;
+}
+
+#metrics-sprint table td {
+    padding: 16px 10px;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+#metrics-sprint tbody tr:nth-child(odd) {
+    background: transparent;
+}
+
+#metrics-sprint tbody tr:nth-child(even) {
+    background: var(--glass-hover);
+}
+
+#metrics-sprint tbody tr:hover {
+    background: rgba(124, 106, 247, 0.08);
+}
+#metrics-sprint .right-column {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--glass-radius);
+    backdrop-filter: blur(var(--glass-blur));
+    box-shadow: none;
+}
+/* Team Metrics Glass Card */
+
+#metrics-sprint .box-right {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--glass-radius);
+    backdrop-filter: blur(var(--glass-blur));
+    box-shadow: none;
+    box-sizing: border-box;
+}
+/* Signature Progress */
+
+.signature-progress-group {
+    margin-top: 20px;
+}
+
+.signature-progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+}
+
+.signature-progress-header span {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.signature-progress-track {
+    height: 8px;
+    background: var(--bg-hover);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-top: 12px;
+}
+
+.signature-progress-fill {
+    width: 0;
+    height: 100%;
+    background: var(--purple-light);
+    border-radius: 20px;
+    transition: width 0.6s ease;
+}
+
+.signature-progress-fill.complete {
+    background: var(--success);
+}
+
+.signature-progress-header span.complete {
+    color: var(--success);
+}
+
+.signature-progress-group p {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin: 8px 0 0;
 }

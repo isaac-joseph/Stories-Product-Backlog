@@ -250,19 +250,48 @@ async function loadSignatures() {
         const postRef = doc(db, "projects", projectId, "metrics", "postSignatures");
         const postSnap = await getDoc(postRef);
 
-        if (preSnap.exists()) {
-            const numSignatures = Object.keys(preSnap.data()).length;
-            preSignaturesDisplay.textContent = `${numSignatures} / 2 signatures`;
-        } else {
-            preSignaturesDisplay.textContent = `0 / 2 signatures`;
-        }
+        const preCount = preSnap.exists()
+    ? Object.keys(preSnap.data()).length
+    : 0;
 
-        if (postSnap.exists()) {
-            const numSignatures = Object.keys(postSnap.data()).length;
-            postSignaturesDisplay.textContent = `${numSignatures} / 2 signatures`;
-        } else {
-            postSignaturesDisplay.textContent = `0 / 2 signatures`;
-        }
+const postCount = postSnap.exists()
+    ? Object.keys(postSnap.data()).length
+    : 0;
+
+preSignaturesDisplay.textContent =
+    `${preCount} / 2 signatures`;
+
+postSignaturesDisplay.textContent =
+    `${postCount} / 2 signatures`;
+
+// Update signature progress bars
+function updateSignatureProgress(prefix, count) {
+
+    const progress = document.getElementById(
+        `${prefix}SignatureProgress`
+    );
+
+    const status = document.getElementById(
+        `${prefix}SignatureStatus`
+    );
+
+    const percent = Math.min(100, (count / 2) * 100);
+    const complete = count >= 2;
+
+    progress.style.width = `${percent}%`;
+
+    status.textContent = complete
+        ? "Complete"
+        : count > 0
+            ? "In Progress"
+            : "Pending";
+
+    progress.classList.toggle("complete", complete);
+    status.classList.toggle("complete", complete);
+}
+
+updateSignatureProgress("pre", preCount);
+updateSignatureProgress("post", postCount);
     } catch (err) {
         console.error("loadSignatures error:", err);
         showPopup("Error", err.message);
@@ -595,7 +624,143 @@ function renderMetricsTable(rows) {
     
     const totalSpikes = totals.spikes;
     const totalPercentSpikes = totals.storyPointsCommitted > 0 ? Math.round((totals.spikes / totals.storyPointsCommitted) * 100) : 0;
+    // Update Metrics Overview cards
 
+document.getElementById("overviewCapacity").textContent =
+    totals.estimatedCapacity;
+
+document.getElementById("overviewCommitted").textContent =
+    totals.storyPointsCommitted;
+
+document.getElementById("overviewDelivered").textContent =
+    totals.storyPointsDelivered;
+
+document.getElementById("overviewDeliveryRate").textContent =
+    `${totalCommittedToDelivered}%`;
+    // Update Sprint Performance chart
+
+const chartData = [
+    ["Capacity", Number(totals.estimatedCapacity) || 0],
+    ["Committed", Number(totals.storyPointsCommitted) || 0],
+    ["Worked", Number(totals.storyPointsWorked) || 0],
+    ["Delivered", Number(totals.storyPointsDelivered) || 0]
+];
+
+const chartMax = Math.max(
+    1,
+    ...chartData.map(item => item[1])
+);
+
+chartData.forEach(([name, value]) => {
+
+    document.getElementById(
+        `chart${name}Value`
+    ).textContent = `${value} pts`;
+
+    document.getElementById(
+        `chart${name}Bar`
+    ).style.width = `${(value / chartMax) * 100}%`;
+
+});
+
+// Update Delivery Progress chart
+
+const deliveryCommitted =
+    Number(totals.storyPointsCommitted) || 0;
+
+const deliveryCompleted =
+    Number(totals.storyPointsDelivered) || 0;
+
+const deliveryRemaining = Math.max(
+    0,
+    deliveryCommitted - deliveryCompleted
+);
+
+const deliveryPercent = deliveryCommitted > 0
+    ? Math.round(
+        (deliveryCompleted / deliveryCommitted) * 100
+    )
+    : 0;
+
+document.getElementById("deliveryPercentage").textContent =
+    `${deliveryPercent}%`;
+
+document.getElementById("deliveryPoints").textContent =
+    `${deliveryCompleted} pts`;
+
+document.getElementById("remainingPoints").textContent =
+    `${deliveryRemaining} pts`;
+
+document.getElementById("deliveryRing").style.setProperty(
+    "--progress",
+    `${Math.min(100, deliveryPercent)}%`
+);
+// Update Team Contributions
+
+const contributionsList = document.getElementById(
+    "teamContributionsList"
+);
+
+contributionsList.innerHTML = "";
+
+rows.forEach(r => {
+
+    const name = r.name || "Unknown Member";
+
+    const committed =
+        Number(r.storyPointsCommitted) || 0;
+
+    const delivered =
+        Number(r.storyPointsDelivered) || 0;
+
+    const percent = committed > 0
+        ? Math.round((delivered / committed) * 100)
+        : 0;
+
+    const initials = name
+        .trim()
+        .split(/[\s_]+/)
+        .map(word => word.charAt(0))
+        .slice(0, 2)
+        .join("")
+        .toUpperCase();
+
+    const row = document.createElement("div");
+    row.className = "contribution-row";
+
+    row.innerHTML = `
+        <div class="contribution-avatar"></div>
+
+        <div class="contribution-details">
+
+            <div class="contribution-header">
+                <strong class="contribution-name"></strong>
+
+                <span class="contribution-points">
+                    ${delivered} / ${committed} pts
+                </span>
+            </div>
+
+            <div class="contribution-track">
+                <div class="contribution-fill"
+                     style="width: ${Math.min(100, percent)}%">
+                </div>
+            </div>
+
+        </div>
+
+        <div class="contribution-percent">
+            ${committed > 0 ? percent + "%" : "—"}
+        </div>
+    `;
+
+    row.querySelector(".contribution-name").textContent = name;
+
+    row.querySelector(".contribution-avatar").textContent = initials;
+
+    contributionsList.appendChild(row);
+
+});
     metricsTableFoot.innerHTML = `
         <tr>
             <td>Team Totals</td>
@@ -711,3 +876,25 @@ exportPdfBtn.onclick = async () => {
         showPopup("Export Error", "Unable to export the metrics PDF.");
     }
 };
+// Metrics tab navigation
+
+const metricsTabs = document.querySelectorAll(".metrics-tab");
+const metricsPanels = document.querySelectorAll(".metrics-panel");
+
+metricsTabs.forEach(tab => {
+
+    tab.addEventListener("click", () => {
+
+        const selectedTab = tab.dataset.tab;
+
+        metricsTabs.forEach(button => {
+            button.classList.toggle("active", button === tab);
+        });
+
+        metricsPanels.forEach(panel => {
+            panel.hidden = panel.id !== `metrics-${selectedTab}`;
+        });
+
+    });
+
+});

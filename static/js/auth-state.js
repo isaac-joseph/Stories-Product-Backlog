@@ -1,7 +1,7 @@
 import { auth, db } from "../js/firebase.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-
+import { recordProductVisit } from "./recent-products.js";
 const authArea = document.getElementById("authArea");
 
 export let currentUserInfo = {
@@ -21,7 +21,7 @@ function bindLogo(loggedIn) {
 
   clone.addEventListener("click", (e) => {
     e.preventDefault();
-    window.location.href = loggedIn ? "/projects" : "/";
+   window.location.href = loggedIn ? "/home/" : "/";
   });
 }
 
@@ -35,7 +35,7 @@ onAuthStateChanged(auth, async (user) => {
     '.navigation-menu a, .desktop-nav a'
   ).forEach(link => {
     if (link.textContent.trim() === "Home") {
-      link.href = user ? "/projects" : "/";
+        link.href = user ? "/home/" : "/";
     }
   });
   if (!user) {
@@ -68,6 +68,18 @@ onAuthStateChanged(auth, async (user) => {
   };
 
   window.currentUserInfo = currentUserInfo;
+  // Track recently visited products
+const visitedProjectId = new URLSearchParams(
+    window.location.search
+).get("project");
+
+if (visitedProjectId && user) {
+    try {
+        recordProductVisit(user.uid, visitedProjectId);
+    } catch (error) {
+        console.warn("Unable to record product visit:", error);
+    }
+}
 
   const initial = currentUserInfo.displayName.trim().charAt(0).toUpperCase();
 
